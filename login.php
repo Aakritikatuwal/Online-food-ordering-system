@@ -1,156 +1,91 @@
 <?php
-
 session_start();
-
-include "./database.php";
+include "../database.php";
 
 $message = "";
 
 if (isset($_POST['submit'])) {
 
-    $username = $_POST['username'];
+    $username = trim($_POST['username']);
     $password = $_POST['password'];
 
-    $sql = "SELECT * FROM customer WHERE name = '$username'";
+    $stmt = $conn->prepare("SELECT * FROM admin WHERE username = ?");
+    $stmt->bind_param("s", $username);
+    $stmt->execute();
+    $admin = $stmt->get_result()->fetch_assoc();
 
-    $result = mysqli_query($conn, $sql);
-
-    if (!$result) {
-
-        die("Database Error: " . mysqli_error($conn));
-
-    }
-
-    if (mysqli_num_rows($result) == 1) {
-
-        $user = mysqli_fetch_assoc($result);
-
-        if (password_verify($password, $user['password'])) {
-
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['name'] = $user['name'];
-
-            header("Location: index.php");
-            exit;
-
-        } else {
-
-            $message = "Invalid password.";
-
-        }
-
+    if ($admin && password_verify($password, $admin['password'])) {
+        $_SESSION['admin_id'] = $admin['admin_id'];
+        header("Location: add_food.php");
+        exit;
     } else {
-
-        $message = "Username not found.";
-
+        $message = "Wrong username or password.";
     }
-
 }
-
 ?>
-
-
-
-
-
-
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
+    <title>Admin Login</title>
+
     <style>
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-   
-}
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: rgb(235, 209, 160);
+        }
 
+        .form-container {
+            width: 350px;
+            max-width: 80%;
+            margin: 40px auto;
+            padding: 30px;
+            background-color: #fffaf0;
+            border-radius: 12px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
 
-#login {
-    width: 350px;
-    margin: 100px auto;
-    padding: 30px;
-    background: white;
-    border-radius: 10px;
-    box-sizing: border-box;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-}
+        h2, a {
+            color: #8b2925;
+        }
 
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0 16px;
+            box-sizing: border-box;
+        }
 
-label {
-    font-size: 17px;
-    font-weight: bold;
-    color: rgb(53, 2, 2);
-}
-
-
-input[type="text"],
-input[type="password"] {
-    width: 100%;
-    padding: 12px;
-    margin-top: 5px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    box-sizing: border-box;
-}
-
-
-input[type="submit"] {
-    width: 100%;
-    padding: 12px;
-    background: #d92323;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    font-size: 17px;
-    cursor: pointer;
-}
-
-
-input[type="submit"]:hover {
-    background: #b71c1c;
-}
-a{
-    text-decoration: none;
-   color:#b71c1c;
-}
+        input[type="submit"] {
+            background-color: #8b2925;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
     </style>
 </head>
+
 <body>
-    <div id="login">
+    <div class="form-container">
 
-    <h2>Login</h2>
+        <h2>Admin Login</h2>
+        <p><?php echo $message; ?></p>
 
-    <?php
-        if ($message != "") {
-            echo "<p style='color:red;'>$message</p>";
-        }
-    ?>
+        <form method="POST" action="">
+            <label>Username</label>
+            <input type="text" name="username" required>
 
-    <form method="POST" action="">
+            <label>Password</label>
+            <input type="password" name="password" required>
 
-        <label>Name</label><br>
-        <input type="text" placeholder="name" name="username" required>
-        <br><br>
+            <input type="submit" name="submit" value="Login">
+        </form>
 
-        <label>Password</label><br>
-        <input type="password" placeholder="Password" name="password" required>
-        <br><br>
-
-        <input type="submit" value="Login" name="submit">
-
-    </form>
-
-    <p>
-        Don't have an account?
-        <a href="register.php">Register</a>
-    </p>
-
-</div>
-    
+    </div>
 </body>
 </html>
